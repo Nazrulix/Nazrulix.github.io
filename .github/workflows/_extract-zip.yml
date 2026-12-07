@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 jobs:
   extract:
@@ -21,6 +20,8 @@ jobs:
           unzip -o "$ZIP" -d /tmp/extract
           echo "--- top level of zip ---"
           ls -la /tmp/extract
+          echo "--- all files in zip ---"
+          find /tmp/extract -type f | sort
           if [ "$(ls -1 /tmp/extract | wc -l)" -eq 1 ] && [ -d "/tmp/extract/$(ls -1 /tmp/extract)" ]; then
             SRC="/tmp/extract/$(ls -1 /tmp/extract)"
           else
@@ -29,11 +30,18 @@ jobs:
           echo "--- copying from $SRC ---"
           shopt -s dotglob
           cp -a "$SRC"/. .
+          echo "--- workflow files in the zip (to be added by hand later) ---"
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -e "$f" ] || continue
+            echo "===== BEGIN $f ====="
+            cat "$f"
+            echo "===== END $f ====="
+          done
           rm -f "$ZIP"
-          rm -f .github/workflows/_extract-zip.yml
+          rm -rf .github/workflows
           echo "--- repository root after copy ---"
           ls -la
-          echo "--- file count ---"
+          echo "--- file count (excluding .git) ---"
           find . -path ./.git -prune -o -type f -print | wc -l
       - name: Commit extracted files
         run: |
